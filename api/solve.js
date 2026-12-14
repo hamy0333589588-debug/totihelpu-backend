@@ -1,4 +1,4 @@
-﻿const MODEL = "gemini-2.5-flash";
+﻿const MODEL = "gemini-3.5-flash-lite";
 
 const BASE_RULES =
   "Bạn là công cụ giải câu hỏi từ hình ảnh. Đọc câu hỏi trong ảnh và trả về JSON theo schema. " +

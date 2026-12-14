@@ -1,4 +1,4 @@
-﻿const MODEL = "gemini-3.5-flash-lite";
+﻿const MODEL = "gemini-2.5-flash";
 
 const BASE_RULES =
   "Bạn là công cụ giải câu hỏi từ hình ảnh. Đọc câu hỏi trong ảnh và trả về JSON theo schema. " +
@@ -88,10 +88,15 @@ export default async function handler(req, res) {
       }
     );
 
-    const data = await r.json();
     if (!r.ok) {
-      return res.status(200).json(API_ERROR);
+      const errData = await r.json().catch(() => ({}));
+      const detail = errData?.error?.message || r.statusText || r.status;
+      return res.status(200).json({
+        option: "Lỗi API",
+        answer: `Lỗi Google (${r.status}): ${detail}. Hãy kiểm tra lại API Key trong Tệp > iCloud Drive > Shortcuts > gogi_key.txt.`,
+      });
     }
+    const data = await r.json();
 
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
     let result;

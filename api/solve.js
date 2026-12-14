@@ -24,10 +24,7 @@ const RESPONSE_SCHEMA = {
   },
   required: ["question", "option", "answer", "explanation"],
 };
-const API_ERROR = {
-  option: "Lỗi API",
-  answer: "API Key không hợp lệ hoặc hết lượt miễn phí. Vào Tệp > iCloud Drive > Shortcuts > gogi_key.txt để sửa lại.",
-};
+
 
 function setCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -103,8 +100,11 @@ export default async function handler(req, res) {
     try { result = JSON.parse(text); } catch { return res.status(502).json({ error: "Invalid AI response" }); }
 
     return res.status(200).json({ question: result.question, option: result.option, answer: result.answer, ...(mode === "detail" ? { explanation: result.explanation } : {}) });
-  } catch (e) {
-    return res.status(200).json(API_ERROR);
+  } catch (err) {
+    return res.status(200).json({
+      option: "Lỗi API",
+      answer: `Lỗi hệ thống: ${err.message || err}. Hãy kiểm tra lại gogi_key.txt.`,
+    });
   }
 }
 

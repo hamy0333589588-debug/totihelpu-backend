@@ -43,7 +43,9 @@ export default async function handler(req, res) {
   if (typeof body === "string") {
     try { body = JSON.parse(body); } catch { body = null; }
   }
-  const clientKey = body && typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+  const clientKey = body && typeof body.apiKey === "string"
+    ? body.apiKey.replace(/[^\x21-\x7E]/g, "").replace(/["']/g, "")
+    : "";
   const isMobile = body && body.source === "mobile";
   const apiKey = clientKey || (isMobile ? (process.env.GEMINI_API_KEY || "").trim() : "");
   if (!apiKey) {

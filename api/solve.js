@@ -24,6 +24,11 @@ const RESPONSE_SCHEMA = {
   },
   required: ["question", "option", "answer", "explanation"],
 };
+const API_ERROR = {
+  option: "Lỗi API",
+  answer: "API Key không hợp lệ hoặc hết lượt miễn phí. Vào Tệp > iCloud Drive > Shortcuts > gogi_key.txt để sửa lại.",
+};
+
 function setCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -37,12 +42,18 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return res.status(500).json({ error: "Missing GEMINI_API_KEY" });
-
   let body = req.body;
   if (typeof body === "string") {
     try { body = JSON.parse(body); } catch { body = null; }
+  }
+  const clientKey = body && typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+  const isMobile = body && body.source === "mobile";
+  const apiKey = clientKey || (isMobile ? (process.env.GEMINI_API_KEY || "").trim() : "");
+  if (!apiKey) {
+    return res.status(200).json({
+      option: "Lỗi Key",
+      answer: "Chưa có API Key. Hãy xóa file gogi_key.txt trong iCloud và chạy lại.",
+    });
   }
   let image = body && body.image;
   if (!image || typeof image !== "string") {
@@ -79,7 +90,7 @@ export default async function handler(req, res) {
 
     const data = await r.json();
     if (!r.ok) {
-      return res.status(502).json({ error: data?.error?.message || "Gemini API error" });
+      return res.status(200).json(API_ERROR);
     }
 
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
@@ -88,7 +99,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ question: result.question, option: result.option, answer: result.answer, ...(mode === "detail" ? { explanation: result.explanation } : {}) });
   } catch (e) {
-    return res.status(500).json({ error: e.message || "Internal error" });
+    return res.status(200).json(API_ERROR);
   }
 }
 
